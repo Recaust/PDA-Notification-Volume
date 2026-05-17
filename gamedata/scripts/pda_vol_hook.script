@@ -1,0 +1,54 @@
+-- pda_vol_hook.script
+local original_set_sound_play = xr_sound.set_sound_play
+local original_utils_play_sound = utils_obj.play_sound
+
+-- A lookup table of all common PDA sound themes and their file paths
+local pda_themes = {
+    ["pda_tips"] = "device\\pda\\pda_tip",
+    ["pda_task"] = "device\\pda\\pda_objective",
+    ["pda_news"] = "device\\pda\\pda_news",
+    ["pda_alarm"] = "device\\pda\\pda_alarm",
+    ["pda_sos"] = "device\\pda\\pda_sos"
+}
+
+function monkey_patch_sound()
+    -- 1. Hook for the standard engine sound system
+    xr_sound.set_sound_play = function(id, sound)
+        -- If the sound matches any of our PDA themes, intercept it
+        if db.actor and id == db.actor:id() and pda_themes[sound] then
+            local vol = pda_vol_mcm.get_config("volume")
+            if vol > 0 then
+                local snd = sound_object(pda_themes[sound])
+                snd:play(db.actor, 0, sound_object.s2d)
+                snd.volume = vol
+            end
+            return
+        end
+        -- Otherwise, play normally
+        original_set_sound_play(id, sound)
+    end
+
+    -- 2. Hook for the utility sound system (used by Dynamic News and GAMMA addons)
+    if utils_obj and utils_obj.play_sound then
+        utils_obj.play_sound = function(path, volume)
+            -- Check if the raw file path points to the PDA audio folder
+            if path and string.find(path, "device\\pda") then
+                local custom_vol = pda_vol_mcm.get_config("volume")
+                
+                if custom_vol > 0 then
+                    local snd = sound_object(path)
+                    snd:play(db.actor, 0, sound_object.s2d)
+                    snd.volume = custom_vol
+                end
+                return
+            end
+            -- Play normally if it's not a PDA sound
+            original_utils_play_sound(path, volume)
+        end
+    end
+end
+
+-- Inject the hooks when the game starts
+function on_game_start()
+    monkey_patch_sound()
+end

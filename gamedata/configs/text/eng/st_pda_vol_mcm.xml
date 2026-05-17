@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+    <string id="ui_mcm_menu_pda_vol">
+        <text>PDA Notification Volume</text>
+    </string>
+    <string id="ui_mcm_pda_vol_title">
+        <text>PDA Volume Settings</text>
+    </string>
+    <string id="ui_mcm_pda_vol_volume">
+        <text>Volume Level</text>
+    </string>
+</string_table>
